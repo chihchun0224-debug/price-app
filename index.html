@@ -1,1187 +1,437 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>日用品比價與購買紀錄</title>
-  <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 載入 Google Fonts: Noto Sans TC 與 Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#f0fdfa',
-              100: '#ccfbf1',
-              500: '#14b8a6',
-              600: '#0d9488',
-              700: '#0f766e',
-              800: '#115e59',
-            }
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    /* 隱藏橫向捲軸但保留滑動功能（適合手機版分類標籤） */
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    body {
-      background-color: #f8fafc;
-      color: #0f172a;
-      -webkit-tap-highlight-color: transparent;
-    }
-    /* 彈窗進場動畫 */
-    @keyframes modalFadeIn {
-      from { opacity: 0; transform: scale(0.96) translateY(8px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .animate-modal {
-      animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
+    /* 隱藏橫向捲動條但保留滑動功能 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased">
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans pb-16">
+  <div class="max-w-xl mx-auto px-4 pt-5 space-y-4">
 
-  <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
-    <div class="max-w-xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
-      <!-- 網站標題與狀態指示 -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white shadow-sm shrink-0">
-          <!-- SVG 購物籃圖示 -->
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-        </div>
-        <div class="truncate">
-          <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight truncate">日用品比價與購買紀錄</h1>
-          <div class="flex items-center gap-1.5 mt-0.5">
-            <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span id="statusText" class="text-[11px] sm:text-xs font-medium text-slate-500 truncate">本機模式</span>
-          </div>
-        </div>
+    <!-- 頁首 -->
+    <header class="flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">日用品比價紀錄</h1>
+        <p class="text-xs text-slate-500 mt-0.5">自動換算單價・由低到高排序</p>
       </div>
+      <button onclick="openSettingsModal()" class="text-xs bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 px-3 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition">
+        <span>⚙️</span>
+        <span>試算表連動</span>
+      </button>
+    </header>
 
-      <!-- 右上角操作按鈕 -->
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btnRefresh" type="button" title="同步最新資料" class="hidden p-2 rounded-xl text-slate-600 hover:text-teal-700 hover:bg-teal-50 transition-colors">
-          <svg id="refreshIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-        </button>
-        <button id="btnOpenSettings" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200/80 transition-all active:scale-95">
-          <span>⚙️</span>
-          <span>試算表連動</span>
-        </button>
-      </div>
+    <!-- 可左右滑動的品項分類列 + 新增品項按鈕 -->
+    <div class="flex flex-nowrap overflow-x-auto no-scrollbar gap-2 py-1 -mx-4 px-4" style="-webkit-overflow-scrolling: touch;" id="categoryBar">
+      <!-- 由 JS 動態產生 -->
     </div>
-
-    <!-- 分類標籤（Tabs）：單行可左右滑動 -->
-    <div class="max-w-xl mx-auto px-4 border-t border-slate-100">
-      <nav id="categoryTabs" class="flex flex-nowrap items-center gap-2 py-2.5 overflow-x-auto no-scrollbar" aria-label="商品分類">
-        <!-- 由 JavaScript 動態產生 -->
-      </nav>
-    </div>
-  </header>
-
-  <!-- 主要內容區：直列式單欄排版 -->
-  <main class="flex-1 max-w-xl w-full mx-auto px-4 py-4 pb-16 space-y-4">
 
     <!-- 可折疊的直列式新增紀錄表單 -->
-    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-      <button id="btnToggleAddForm" type="button" class="w-full px-4 py-3.5 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white flex items-center justify-between font-bold text-sm transition-all">
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <button onclick="toggleForm()" class="w-full flex items-center justify-between px-4 py-3.5 text-left font-semibold text-teal-700 hover:bg-teal-50/50 transition">
         <span class="flex items-center gap-2">
-          <span>➕</span>
-          <span>新增購買紀錄</span>
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-100 text-teal-700 text-sm">＋</span>
+          新增「<span id="formCategoryLabel">衛生紙</span>」價格紀錄
         </span>
-        <svg id="addFormArrow" class="w-5 h-5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
+        <span id="formToggleIcon" class="text-slate-400 text-sm">▼</span>
       </button>
 
-      <form id="addForm" class="hidden p-4 space-y-3.5 border-t border-slate-100">
-        <!-- 商品分類 -->
+      <form id="recordForm" onsubmit="addRecord(event)" class="hidden px-4 pb-4 pt-1 space-y-3 border-t border-slate-100">
         <div>
-          <label for="inputCategory" class="block text-xs font-semibold text-slate-600 mb-1.5">商品分類 *</label>
-          <select id="inputCategory" required class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 font-medium">
-            <option value="衛生紙">衛生紙</option>
-            <option value="廚房紙巾">廚房紙巾</option>
-            <option value="洗碗精">洗碗精</option>
-            <option value="垃圾袋">垃圾袋</option>
-            <option value="洗髮精">洗髮精</option>
-            <option value="沐浴乳">沐浴乳</option>
-          </select>
+          <label class="block text-xs font-medium text-slate-600 mb-1">品牌 / 商品名稱</label>
+          <input type="text" id="inputBrand" required placeholder="例如：五月花厚棒、一匙靈..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
         </div>
-
-        <!-- 購買日期 -->
         <div>
-          <label for="inputDate" class="block text-xs font-semibold text-slate-600 mb-1.5">購買日期 *</label>
-          <input id="inputDate" type="date" required class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-        </div>
-
-        <!-- 品牌 -->
-        <div>
-          <label for="inputBrand" class="block text-xs font-semibold text-slate-600 mb-1.5">品牌 / 品名 *</label>
-          <input id="inputBrand" type="text" required placeholder="例如：五月花 厚棒、得意、多芬" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-        </div>
-
-        <!-- 店家名稱（預設選項 + 可自行輸入） -->
-        <div>
-          <label for="inputStore" class="block text-xs font-semibold text-slate-600 mb-1.5">店家名稱 *</label>
-          <input id="inputStore" type="text" list="storeOptions" required placeholder="選擇或輸入店家" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-          <datalist id="storeOptions">
+          <label class="block text-xs font-medium text-slate-600 mb-1">店家名稱</label>
+          <input type="text" id="inputStore" required list="storeSuggestions" placeholder="例如：全聯、寶雅、好市多..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <datalist id="storeSuggestions">
             <option value="全聯"></option>
             <option value="寶雅"></option>
-            <option value="家樂福"></option>
             <option value="好市多"></option>
-            <option value="蝦皮/網購"></option>
+            <option value="家樂福"></option>
+            <option value="屈臣氏"></option>
+            <option value="蝦皮"></option>
           </datalist>
-          <!-- 快速點選常用店家 -->
-          <div class="flex flex-wrap gap-1.5 mt-2">
-            <button type="button" class="store-chip px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 transition-colors" data-store="全聯">全聯</button>
-            <button type="button" class="store-chip px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 transition-colors" data-store="寶雅">寶雅</button>
-            <button type="button" class="store-chip px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 transition-colors" data-store="家樂福">家樂福</button>
-            <button type="button" class="store-chip px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 transition-colors" data-store="好市多">好市多</button>
-            <button type="button" class="store-chip px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-600 transition-colors" data-store="蝦皮/網購">蝦皮/網購</button>
-          </div>
         </div>
-
-        <!-- 動態欄位區（依據分類切換） -->
-        <div id="dynamicFields" class="space-y-3.5 pt-2 border-t border-slate-100">
-          <!-- 總價格（所有分類皆需要） -->
-          <div>
-            <label for="inputPrice" class="block text-xs font-semibold text-slate-600 mb-1.5">總價格 (元) *</label>
-            <input id="inputPrice" type="number" step="any" min="0.01" required placeholder="例如：299" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 tabular-nums font-medium" />
-          </div>
-
-          <!-- 模式 A：衛生紙、廚房紙巾（直列排列） -->
-          <div id="fieldsPaper" class="space-y-3">
-            <div>
-              <label for="inputPacks" class="block text-xs font-semibold text-slate-600 mb-1.5">包數 / 捲數 *</label>
-              <input id="inputPacks" type="number" step="1" min="1" placeholder="例如：12" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 tabular-nums" />
-            </div>
-            <div>
-              <label for="inputSheetsPerPack" class="block text-xs font-semibold text-slate-600 mb-1.5">每包抽數 / 張數 *</label>
-              <input id="inputSheetsPerPack" type="number" step="1" min="1" placeholder="例如：110" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 tabular-nums" />
-            </div>
-          </div>
-
-          <!-- 模式 B：洗髮精、沐浴乳、洗碗精 -->
-          <div id="fieldsLiquid" class="hidden">
-            <label for="inputVolume" class="block text-xs font-semibold text-slate-600 mb-1.5">總容量 (ml) *</label>
-            <input id="inputVolume" type="number" step="any" min="1" placeholder="例如：1000" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 tabular-nums" />
-          </div>
-
-          <!-- 模式 C：垃圾袋（直列排列） -->
-          <div id="fieldsBag" class="hidden space-y-3">
-            <div>
-              <label for="inputBagSpec" class="block text-xs font-semibold text-slate-600 mb-1.5">規格 (如大/中/小/尺寸)</label>
-              <input id="inputBagSpec" type="text" placeholder="例如：中 53x63cm" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-            </div>
-            <div>
-              <label for="inputBagRolls" class="block text-xs font-semibold text-slate-600 mb-1.5">總捲數 / 包數 *</label>
-              <input id="inputBagRolls" type="number" step="1" min="1" placeholder="例如：3" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 tabular-nums" />
-            </div>
-            <div>
-              <label for="inputBagSheetsPerRoll" class="block text-xs font-semibold text-slate-600 mb-1.5">每捲 / 包張數 *</label>
-              <input id="inputBagSheetsPerRoll" type="number" step="1" min="1" placeholder="例如：20" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 tabular-nums" />
-            </div>
-          </div>
+        <div class="grid grid-cols-2 gap-3" id="specFields">
+          <!-- 依品項單位模式動態切換 -->
         </div>
-
-        <!-- 即時預覽換算單價 -->
-        <div class="bg-teal-50 border border-teal-200/80 rounded-2xl p-4 flex items-center justify-between">
-          <div>
-            <p class="text-xs font-semibold text-teal-800">即時換算單價</p>
-            <p id="previewDetail" class="text-[11px] text-teal-600 mt-0.5 tabular-nums">請輸入價格與數量</p>
-          </div>
-          <div class="text-right">
-            <span id="previewUnitPrice" class="text-2xl font-bold text-teal-700 tabular-nums">--</span>
-            <span id="previewUnitLabel" class="text-xs font-semibold text-teal-700 ml-0.5">元/抽</span>
-          </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">總價 (元)</label>
+          <input type="number" step="0.01" id="inputPrice" required placeholder="例如：199" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
         </div>
-
-        <!-- 送出與收合按鈕 -->
-        <div class="pt-1 flex gap-2.5">
-          <button id="btnCancelAdd" type="button" class="flex-1 py-3 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
-            收合
-          </button>
-          <button id="btnSubmitAdd" type="submit" class="flex-[2] py-3 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 shadow-md transition-all active:scale-[0.98]">
-            儲存紀錄
-          </button>
-        </div>
+        <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm transition">
+          儲存紀錄並排序
+        </button>
       </form>
     </section>
 
-    <!-- 價格比較卡片清單（全面改為直列式單欄） -->
-    <section id="recordsContainer" class="flex flex-col gap-3">
-      <!-- 由 JavaScript 動態渲染 -->
-    </section>
+    <!-- 比價卡片清單 (直列式，自動依單價低→高排序) -->
+    <main id="recordList" class="flex flex-col gap-3">
+      <!-- 由 JS 動態產生 -->
+    </main>
 
-    <!-- 空狀態提示 -->
-    <div id="emptyState" class="hidden flex-col items-center justify-center py-14 px-4 text-center bg-white rounded-2xl border border-dashed border-slate-300">
-      <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-3xl mb-3">🧾</div>
-      <h3 class="text-base font-bold text-slate-700">目前沒有符合的紀錄</h3>
-      <p class="text-sm text-slate-500 mt-1 max-w-xs">展開上方「新增購買紀錄」區塊，開始建立您的日用品比價清單吧！</p>
-    </div>
-
-    <!-- 底部重置示範資料按鈕 -->
-    <div class="pt-2 text-center">
-      <button id="btnResetDemo" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 bg-white transition-colors">
-        <span>🔄</span>
-        <span>重置示範資料</span>
+    <!-- 底部輔助功能 -->
+    <footer class="pt-4 text-center">
+      <button onclick="resetDemoData()" class="text-xs text-slate-400 hover:text-slate-600 underline">
+        重置示範資料
       </button>
-    </div>
+    </footer>
+  </div>
 
-  </main>
-
-  <!-- 彈窗 2：Google 試算表連動設定 -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-    <div class="animate-modal bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-100 overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between shrink-0">
-        <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
-          <span>⚙️</span>
-          <span>Google 試算表連動設定</span>
-        </h2>
-        <button id="btnCloseSettingsModal" type="button" class="p-1.5 rounded-full hover:bg-white/20 transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+  <!-- 新增品項 Modal -->
+  <div id="addCategoryModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">新增品項分類</h2>
+        <button onclick="closeAddCategoryModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">×</button>
       </div>
-
-      <div class="p-5 sm:p-6 overflow-y-auto space-y-4">
+      <div class="space-y-3">
         <div>
-          <label for="inputGasUrl" class="block text-xs font-semibold text-slate-700 mb-1.5">Google Apps Script Web App URL</label>
-          <input
-            id="inputGasUrl"
-            type="url"
-            placeholder="https://script.google.com/macros/s/....../exec"
-            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
-          />
-          <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
-            留空則維持「本機模式」（資料儲存在此瀏覽器中）。貼上部署後的 URL 即可將紀錄同步至您的 Google 試算表。
-          </p>
+          <label class="block text-xs font-medium text-slate-600 mb-1">品項名稱</label>
+          <input type="text" id="newCatName" placeholder="例如：洗衣精、柔衣精、濕紙巾..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
         </div>
-
-        <div class="flex flex-col sm:flex-row gap-2">
-          <button id="btnSaveAndSync" type="button" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 transition-colors">
-            儲存並立即同步
-          </button>
-          <button id="btnDisconnectGas" type="button" class="py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
-            切回本機模式
-          </button>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">單價換算方式</label>
+          <select id="newCatMode" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="ml">容量換算（元 / ml）— 適合洗衣精、洗髮精、洗碗精</option>
+            <option value="sheet">包數×抽數（元 / 抽）— 適合衛生紙、廚房紙巾、濕紙巾</option>
+            <option value="piece">數量換算（元 / 入或g）— 適合垃圾袋、洗衣球、香皂</option>
+          </select>
         </div>
-
-        <!-- 折疊式教學：Google Apps Script 程式碼 -->
-        <div class="border border-slate-200 rounded-2xl overflow-hidden">
-          <button id="btnToggleGasGuide" type="button" class="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-bold text-slate-700 transition-colors">
-            <span>📘 如何設定 Google 試算表連動？（點此展開）</span>
-            <svg id="gasGuideArrow" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-          <div id="gasGuideContent" class="hidden p-4 bg-white text-xs text-slate-600 space-y-2.5 border-t border-slate-200">
-            <ol class="list-decimal list-inside space-y-1 leading-relaxed">
-              <li>開啟新的 Google 試算表，點選上方選單「擴充功能」→「Apps Script」。</li>
-              <li>清空編輯器，貼上以下程式碼並按「儲存」。</li>
-              <li>點選右上角「部署」→「新增部署作業」，類型選「網頁應用程式」。</li>
-              <li>執行身分選「我」，誰可以存取選「所有人」，點選「部署」。</li>
-              <li>複製產生的「網頁應用程式網址」並貼回上方欄位。</li>
-            </ol>
-            <div class="relative">
-              <pre id="gasCodeBlock" class="p-3 bg-slate-900 text-slate-100 rounded-xl text-[10px] overflow-x-auto leading-relaxed font-mono">const SHEET_NAME = 'Records';
-const HEADERS = ['id','category','brand','store','price','packs','sheetsPerPack','totalUnits','volume','spec','unitPrice','unitLabel','date','createdAt'];
-
-function getSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET_NAME);
-  if (!sh) {
-    sh = ss.insertSheet(SHEET_NAME);
-    sh.appendRow(HEADERS);
-  }
-  return sh;
-}
-
-function doGet() {
-  const sh = getSheet();
-  const data = sh.getDataRange().getValues();
-  const headers = data.shift();
-  const rows = data.map(r => {
-    const obj = {};
-    headers.forEach((h, i) => obj[h] = r[i]);
-    return obj;
-  });
-  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: rows }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  const sh = getSheet();
-  const body = JSON.parse(e.postData.contents);
-  if (body.action === 'add') {
-    const row = HEADERS.map(h => body.record[h] ?? '');
-    sh.appendRow(row);
-    return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  if (body.action === 'delete') {
-    const data = sh.getDataRange().getValues();
-    for (let i = data.length - 1; i >= 1; i--) {
-      if (String(data[i][0]) === String(body.id)) {
-        sh.deleteRow(i + 1);
-      }
-    }
-    return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  return ContentService.createTextOutput(JSON.stringify({ status: 'error' }))
-    .setMimeType(ContentService.MimeType.JSON);
-}</pre>
-              <button id="btnCopyGasCode" type="button" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[10px] font-semibold">
-                複製程式碼
-              </button>
-            </div>
-          </div>
-        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeAddCategoryModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">取消</button>
+        <button onclick="confirmAddCategory()" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-sm text-white font-semibold hover:bg-teal-700">確認新增</button>
       </div>
     </div>
   </div>
 
-  <!-- 彈窗 3：刪除確認框（取代原生 confirm） -->
-  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-    <div class="animate-modal bg-white w-full max-w-xs rounded-2xl shadow-xl p-5 text-center space-y-4">
-      <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto text-2xl">🗑️</div>
-      <div>
-        <h3 class="text-base font-bold text-slate-800">確定要刪除此筆紀錄？</h3>
-        <p id="deleteTargetName" class="text-xs text-slate-500 mt-1 truncate"></p>
+  <!-- Google 試算表連動 Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Google 試算表連動設定</h2>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">×</button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-medium text-slate-600">Apps Script 網頁應用程式網址 (URL)</label>
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <p class="text-[11px] text-slate-400">設定後，每次新增紀錄會同步送至您的 Google 試算表。</p>
       </div>
       <div class="flex gap-2">
-        <button id="btnCancelDelete" type="button" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">取消</button>
-        <button id="btnConfirmDelete" type="button" class="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-500 hover:bg-rose-600 transition-colors">刪除</button>
+        <button onclick="saveGasUrl()" class="flex-1 py-2.5 rounded-xl bg-teal-600 text-sm text-white font-semibold hover:bg-teal-700">儲存網址</button>
+        <button onclick="syncFromSheet()" class="flex-1 py-2.5 rounded-xl border border-teal-600 text-sm text-teal-700 font-semibold hover:bg-teal-50">從試算表同步</button>
       </div>
-    </div>
-  </div>
-
-  <!-- Toast 通知訊息 -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300">
-    <div id="toastBox" class="px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold text-white bg-slate-800 flex items-center gap-2 whitespace-nowrap">
-      <span id="toastText"></span>
+      <p id="syncStatus" class="text-xs text-center text-slate-500"></p>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // 常數與設定
-    // =========================================================================
-    const STORAGE_KEY_RECORDS = 'daily_price_tracker_records_v1';
-    const STORAGE_KEY_GAS_URL = 'daily_price_tracker_gas_url_v1';
-
-    const CATEGORIES = ['衛生紙', '廚房紙巾', '洗髮精', '沐浴乳', '洗碗精', '垃圾袋'];
-
-    // 各分類對應的計算模式與單位
-    const CATEGORY_META = {
-      '衛生紙': { mode: 'paper', unitLabel: '元/抽', emoji: '🧻' },
-      '廚房紙巾': { mode: 'paper', unitLabel: '元/抽', emoji: '🍽️' },
-      '洗髮精': { mode: 'liquid', unitLabel: '元/ml', emoji: '🧴' },
-      '沐浴乳': { mode: 'liquid', unitLabel: '元/ml', emoji: '🛁' },
-      '洗碗精': { mode: 'liquid', unitLabel: '元/ml', emoji: '🫧' },
-      '垃圾袋': { mode: 'bag', unitLabel: '元/入', emoji: '🗑️' },
-    };
-
-    // 內建示範資料（首次開啟且無資料時使用）
-    const DEFAULT_RECORDS = [
-      {
-        id: 'demo-1',
-        category: '衛生紙',
-        brand: '科克蘭 三層抽取衛生紙',
-        store: '好市多',
-        price: 389,
-        packs: 24,
-        sheetsPerPack: 120,
-        totalUnits: 2880,
-        volume: '',
-        spec: '',
-        unitPrice: 389 / 2880,
-        unitLabel: '元/抽',
-        date: '2026-12-20',
-        createdAt: 1766200000000
-      },
-      {
-        id: 'demo-2',
-        category: '衛生紙',
-        brand: '五月花 厚棒抽取式衛生紙',
-        store: '全聯',
-        price: 299,
-        packs: 10,
-        sheetsPerPack: 90,
-        totalUnits: 900,
-        volume: '',
-        spec: '',
-        unitPrice: 299 / 900,
-        unitLabel: '元/抽',
-        date: '2026-12-18',
-        createdAt: 1766000000000
-      },
-      {
-        id: 'demo-3',
-        category: '衛生紙',
-        brand: '舒潔 棉柔舒適',
-        store: '家樂福',
-        price: 159,
-        packs: 10,
-        sheetsPerPack: 100,
-        totalUnits: 1000,
-        volume: '',
-        spec: '',
-        unitPrice: 159 / 1000,
-        unitLabel: '元/抽',
-        date: '2026-12-22',
-        createdAt: 1766350000000
-      },
-      {
-        id: 'demo-4',
-        category: '廚房紙巾',
-        brand: '得意 廚房紙巾',
-        store: '全聯',
-        price: 99,
-        packs: 6,
-        sheetsPerPack: 70,
-        totalUnits: 420,
-        volume: '',
-        spec: '',
-        unitPrice: 99 / 420,
-        unitLabel: '元/張',
-        date: '2026-12-15',
-        createdAt: 1765800000000
-      },
-      {
-        id: 'demo-5',
-        category: '廚房紙巾',
-        brand: '科克蘭 隨意撕廚房紙巾',
-        store: '好市多',
-        price: 499,
-        packs: 12,
-        sheetsPerPack: 160,
-        totalUnits: 1920,
-        volume: '',
-        spec: '',
-        unitPrice: 499 / 1920,
-        unitLabel: '元/張',
-        date: '2026-12-10',
-        createdAt: 1765400000000
-      },
-      {
-        id: 'demo-6',
-        category: '洗髮精',
-        brand: '潘婷 乳液修護洗髮乳',
-        store: '寶雅',
-        price: 229,
-        packs: '',
-        sheetsPerPack: '',
-        totalUnits: 700,
-        volume: 700,
-        spec: '',
-        unitPrice: 229 / 700,
-        unitLabel: '元/ml',
-        date: '2026-12-19',
-        createdAt: 1766100000000
-      },
-      {
-        id: 'demo-7',
-        category: '沐浴乳',
-        brand: '多芬 滋養柔嫩沐浴乳',
-        store: '蝦皮/網購',
-        price: 189,
-        packs: '',
-        sheetsPerPack: '',
-        totalUnits: 1000,
-        volume: 1000,
-        spec: '',
-        unitPrice: 189 / 1000,
-        unitLabel: '元/ml',
-        date: '2026-12-25',
-        createdAt: 1766600000000
-      }
+    const DEFAULT_CATEGORIES = [
+      { name: '衛生紙', mode: 'sheet' },
+      { name: '廚房紙巾', mode: 'sheet' },
+      { name: '洗碗精', mode: 'ml' },
+      { name: '垃圾袋', mode: 'piece' },
+      { name: '洗髮精', mode: 'ml' },
+      { name: '沐浴乳', mode: 'ml' }
     ];
 
-    // 應用程式狀態
-    let state = {
-      records: [],
-      gasUrl: '',
-      activeCategory: '衛生紙',
-      deleteTargetId: null,
-      isSyncing: false
-    };
+    const DEMO_RECORDS = [
+      { id: 1, category: '衛生紙', brand: '科克蘭 三層抽取衛生紙', store: '好市多', price: 389, packs: 24, sheetsPerPack: 120, totalQty: 2880, unitPrice: 389 / 2880, unitLabel: '元/抽', date: '2026-12-20' },
+      { id: 2, category: '衛生紙', brand: '五月花 新柔韌抽取', store: '全聯', price: 119, packs: 10, sheetsPerPack: 100, totalQty: 1000, unitPrice: 119 / 1000, unitLabel: '元/抽', date: '2026-12-22' },
+      { id: 3, category: '洗髮精', brand: '控油洗髮精 500ml', store: '寶雅', price: 199, totalQty: 500, unitPrice: 199 / 500, unitLabel: '元/ml', date: '2026-12-25' }
+    ];
 
-    // =========================================================================
-    // DOM 元素參考
-    // =========================================================================
-    const el = {
-      statusDot: document.getElementById('statusDot'),
-      statusText: document.getElementById('statusText'),
-      btnRefresh: document.getElementById('btnRefresh'),
-      refreshIcon: document.getElementById('refreshIcon'),
-      btnOpenSettings: document.getElementById('btnOpenSettings'),
-      categoryTabs: document.getElementById('categoryTabs'),
-      recordsContainer: document.getElementById('recordsContainer'),
-      emptyState: document.getElementById('emptyState'),
-      btnResetDemo: document.getElementById('btnResetDemo'),
-      // 直列式可折疊新增表單
-      btnToggleAddForm: document.getElementById('btnToggleAddForm'),
-      addFormArrow: document.getElementById('addFormArrow'),
-      btnCancelAdd: document.getElementById('btnCancelAdd'),
-      addForm: document.getElementById('addForm'),
-      inputCategory: document.getElementById('inputCategory'),
-      inputDate: document.getElementById('inputDate'),
-      inputBrand: document.getElementById('inputBrand'),
-      inputStore: document.getElementById('inputStore'),
-      inputPrice: document.getElementById('inputPrice'),
-      fieldsPaper: document.getElementById('fieldsPaper'),
-      inputPacks: document.getElementById('inputPacks'),
-      inputSheetsPerPack: document.getElementById('inputSheetsPerPack'),
-      fieldsLiquid: document.getElementById('fieldsLiquid'),
-      inputVolume: document.getElementById('inputVolume'),
-      fieldsBag: document.getElementById('fieldsBag'),
-      inputBagSpec: document.getElementById('inputBagSpec'),
-      inputBagRolls: document.getElementById('inputBagRolls'),
-      inputBagSheetsPerRoll: document.getElementById('inputBagSheetsPerRoll'),
-      previewDetail: document.getElementById('previewDetail'),
-      previewUnitPrice: document.getElementById('previewUnitPrice'),
-      previewUnitLabel: document.getElementById('previewUnitLabel'),
-      // 設定彈窗
-      settingsModal: document.getElementById('settingsModal'),
-      btnCloseSettingsModal: document.getElementById('btnCloseSettingsModal'),
-      inputGasUrl: document.getElementById('inputGasUrl'),
-      btnSaveAndSync: document.getElementById('btnSaveAndSync'),
-      btnDisconnectGas: document.getElementById('btnDisconnectGas'),
-      btnToggleGasGuide: document.getElementById('btnToggleGasGuide'),
-      gasGuideArrow: document.getElementById('gasGuideArrow'),
-      gasGuideContent: document.getElementById('gasGuideContent'),
-      btnCopyGasCode: document.getElementById('btnCopyGasCode'),
-      gasCodeBlock: document.getElementById('gasCodeBlock'),
-      // 刪除彈窗
-      deleteModal: document.getElementById('deleteModal'),
-      deleteTargetName: document.getElementById('deleteTargetName'),
-      btnCancelDelete: document.getElementById('btnCancelDelete'),
-      btnConfirmDelete: document.getElementById('btnConfirmDelete'),
-      // Toast
-      toast: document.getElementById('toast'),
-      toastBox: document.getElementById('toastBox'),
-      toastText: document.getElementById('toastText'),
-    };
+    let categories = JSON.parse(localStorage.getItem('priceTracker_categories')) || DEFAULT_CATEGORIES;
+    let records = JSON.parse(localStorage.getItem('priceTracker_records')) || DEMO_RECORDS;
+    let currentCategory = categories[0]?.name || '衛生紙';
+    let gasUrl = localStorage.getItem('priceTracker_gasUrl') || '';
 
-    // =========================================================================
-    // 工具函式
-    // =========================================================================
-    let toastTimer = null;
-    function showToast(msg, type = 'dark') {
-      el.toastText.textContent = msg;
-      el.toastBox.className = 'px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold text-white flex items-center gap-2 whitespace-nowrap ';
-      if (type === 'success') el.toastBox.className += 'bg-emerald-600';
-      else if (type === 'error') el.toastBox.className += 'bg-rose-600';
-      else el.toastBox.className += 'bg-slate-800';
-
-      el.toast.classList.remove('opacity-0', '-translate-y-2');
-      el.toast.classList.add('opacity-100', 'translate-y-0');
-
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.toast.classList.remove('opacity-100', 'translate-y-0');
-        el.toast.classList.add('opacity-0', '-translate-y-2');
-      }, 2600);
+    function getCurrentCategoryObj() {
+      return categories.find(c => c.name === currentCategory) || categories[0];
     }
 
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    function saveLocal() {
+      localStorage.setItem('priceTracker_categories', JSON.stringify(categories));
+      localStorage.setItem('priceTracker_records', JSON.stringify(records));
     }
 
-    function formatDateToday() {
-      const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
-    }
-
-    // 防止試算表資料型別差異，統一正規化單筆紀錄
-    function normalizeRecord(raw) {
-      const cat = raw.category || '衛生紙';
-      const meta = CATEGORY_META[cat] || { mode: 'paper', unitLabel: '元/單位' };
-      const price = Number(raw.price) || 0;
-      let totalUnits = Number(raw.totalUnits) || 0;
-
-      if (!totalUnits) {
-        if (meta.mode === 'liquid') {
-          totalUnits = Number(raw.volume) || 0;
-        } else {
-          totalUnits = (Number(raw.packs) || 0) * (Number(raw.sheetsPerPack) || 0);
-        }
-      }
-
-      const unitPrice = totalUnits > 0 ? price / totalUnits : (Number(raw.unitPrice) || 0);
-      return {
-        id: String(raw.id || ('rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6))),
-        category: cat,
-        brand: String(raw.brand || ''),
-        store: String(raw.store || ''),
-        price,
-        packs: raw.packs === '' ? '' : Number(raw.packs) || '',
-        sheetsPerPack: raw.sheetsPerPack === '' ? '' : Number(raw.sheetsPerPack) || '',
-        totalUnits,
-        volume: raw.volume === '' ? '' : Number(raw.volume) || '',
-        spec: String(raw.spec || ''),
-        unitPrice,
-        unitLabel: raw.unitLabel || meta.unitLabel,
-        date: String(raw.date || formatDateToday()).slice(0, 10),
-        createdAt: Number(raw.createdAt) || Date.now()
-      };
-    }
-
-    // =========================================================================
-    // 儲存與 Google 試算表同步
-    // =========================================================================
-    function loadLocalData() {
-      state.gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
-      el.inputGasUrl.value = state.gasUrl;
-
-      const saved = localStorage.getItem(STORAGE_KEY_RECORDS);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          state.records = Array.isArray(parsed) ? parsed.map(normalizeRecord) : DEFAULT_RECORDS;
-        } catch (e) {
-          state.records = [...DEFAULT_RECORDS];
-        }
-      } else {
-        state.records = [...DEFAULT_RECORDS];
-        saveLocalRecords();
-      }
-      updateConnectionUI();
-    }
-
-    function saveLocalRecords() {
-      localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(state.records));
-    }
-
-    function updateConnectionUI() {
-      if (state.gasUrl) {
-        el.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        el.statusText.textContent = '已連線 Google 試算表';
-        el.statusText.className = 'text-[11px] sm:text-xs font-semibold text-emerald-700 truncate';
-        el.btnRefresh.classList.remove('hidden');
-      } else {
-        el.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        el.statusText.textContent = '本機模式';
-        el.statusText.className = 'text-[11px] sm:text-xs font-medium text-slate-500 truncate';
-        el.btnRefresh.classList.add('hidden');
-      }
-    }
-
-    async function syncFromGas(showSuccessToast = true) {
-      if (!state.gasUrl) return;
-      state.isSyncing = true;
-      el.refreshIcon.classList.add('animate-spin');
-      try {
-        const res = await fetch(state.gasUrl, { method: 'GET' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        const rows = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : []);
-        state.records = rows.filter(r => r && r.brand).map(normalizeRecord);
-        saveLocalRecords();
-        renderRecords();
-        if (showSuccessToast) showToast('已從 Google 試算表同步最新資料', 'success');
-      } catch (err) {
-        console.error('GAS GET Error:', err);
-        showToast('同步失敗，請確認 URL 與部署權限', 'error');
-      } finally {
-        state.isSyncing = false;
-        el.refreshIcon.classList.remove('animate-spin');
-      }
-    }
-
-    async function postToGas(payload) {
-      if (!state.gasUrl) return true;
-      try {
-        // 使用 text/plain 避免 Google Apps Script 的 CORS preflight 阻擋
-        await fetch(state.gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        return true;
-      } catch (err) {
-        console.error('GAS POST Error:', err);
-        showToast('已更新本機，但同步至試算表失敗', 'error');
-        return false;
-      }
-    }
-
-    // =========================================================================
-    // 畫面渲染
-    // =========================================================================
-    function renderTabs() {
-      el.categoryTabs.innerHTML = CATEGORIES.map(cat => {
-        const isActive = state.activeCategory === cat;
-        const emoji = CATEGORY_META[cat] ? CATEGORY_META[cat].emoji : '📦';
+    // 渲染品項分類列 + 右側「＋ 新增品項」按鍵
+    function renderCategoryBar() {
+      const bar = document.getElementById('categoryBar');
+      const catButtons = categories.map(cat => {
+        const active = cat.name === currentCategory;
         return `
           <button
-            type="button"
-            data-category="${escapeHtml(cat)}"
-            class="tab-btn whitespace-nowrap shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 ${
-              isActive
+            onclick="selectCategory('${cat.name}')"
+            class="whitespace-nowrap shrink-0 px-4 py-2 rounded-full text-sm font-medium transition ${
+              active
                 ? 'bg-teal-600 text-white shadow-sm'
-                : 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
             }"
-          >
-            <span>${emoji}</span>
-            <span>${escapeHtml(cat)}</span>
-          </button>
+          >${cat.name}</button>
         `;
       }).join('');
 
-      el.categoryTabs.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.activeCategory = btn.dataset.category;
-          renderTabs();
-          renderRecords();
-        });
-      });
+      const addBtn = `
+        <button
+          onclick="openAddCategoryModal()"
+          class="whitespace-nowrap shrink-0 px-3.5 py-2 rounded-full text-sm font-medium border border-dashed border-teal-500 text-teal-700 bg-teal-50/60 hover:bg-teal-100 transition flex items-center gap-1"
+        >
+          <span>＋</span><span>新增品項</span>
+        </button>
+      `;
+
+      bar.innerHTML = catButtons + addBtn;
+      document.getElementById('formCategoryLabel').textContent = currentCategory;
+      renderSpecFields();
     }
 
-    function getFilteredRecords() {
-      let list = state.records.filter(r => r.category === state.activeCategory);
-      list.sort((a, b) => a.unitPrice - b.unitPrice);
-      return list;
+    function selectCategory(name) {
+      currentCategory = name;
+      renderCategoryBar();
+      renderRecords();
     }
 
-    function buildDetailText(r) {
-      const meta = CATEGORY_META[r.category];
-      if (!meta) return '';
-      if (meta.mode === 'paper') {
-        return `${r.packs} 包 × ${r.sheetsPerPack} 抽 = 共 ${Number(r.totalUnits).toLocaleString()} 抽`;
+    // 依品項換算模式切換表單欄位
+    function renderSpecFields() {
+      const mode = getCurrentCategoryObj().mode;
+      const container = document.getElementById('specFields');
+      if (mode === 'sheet') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">包數 / 捲數</label>
+            <input type="number" id="inputPacks" required min="1" placeholder="例：10" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">每包抽數 / 張數</label>
+            <input type="number" id="inputSheets" required min="1" placeholder="例：100" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        `;
+      } else if (mode === 'ml') {
+        container.innerHTML = `
+          <div class="col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">總容量 (ml)</label>
+            <input type="number" id="inputTotalQty" required min="1" placeholder="例：1000 或 2000" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">總數量 (入 / 張 / g)</label>
+            <input type="number" id="inputTotalQty" required min="1" placeholder="例：60" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        `;
       }
-      if (meta.mode === 'liquid') {
-        return `容量 ${Number(r.volume || r.totalUnits).toLocaleString()} ml`;
+    }
+
+    function toggleForm() {
+      const form = document.getElementById('recordForm');
+      const icon = document.getElementById('formToggleIcon');
+      const isHidden = form.classList.toggle('hidden');
+      icon.textContent = isHidden ? '▼' : '▲';
+    }
+
+    async function addRecord(e) {
+      e.preventDefault();
+      const cat = getCurrentCategoryObj();
+      const brand = document.getElementById('inputBrand').value.trim();
+      const store = document.getElementById('inputStore').value.trim();
+      const price = parseFloat(document.getElementById('inputPrice').value);
+
+      let totalQty = 0, unitLabel = '', packs = null, sheetsPerPack = null;
+      if (cat.mode === 'sheet') {
+        packs = parseFloat(document.getElementById('inputPacks').value);
+        sheetsPerPack = parseFloat(document.getElementById('inputSheets').value);
+        totalQty = packs * sheetsPerPack;
+        unitLabel = '元/抽';
+      } else if (cat.mode === 'ml') {
+        totalQty = parseFloat(document.getElementById('inputTotalQty').value);
+        unitLabel = '元/ml';
+      } else {
+        totalQty = parseFloat(document.getElementById('inputTotalQty').value);
+        unitLabel = '元/入';
       }
-      if (meta.mode === 'bag') {
-        const specPrefix = r.spec ? `${r.spec}｜` : '';
-        return `${specPrefix}${r.packs} 捲/包 × ${r.sheetsPerPack} 入 = 共 ${Number(r.totalUnits).toLocaleString()} 入`;
+
+      const newRecord = {
+        id: Date.now(),
+        category: cat.name,
+        brand,
+        store,
+        price,
+        packs,
+        sheetsPerPack,
+        totalQty,
+        unitPrice: price / totalQty,
+        unitLabel,
+        date: new Date().toISOString().slice(0, 10)
+      };
+
+      records.push(newRecord);
+      saveLocal();
+      renderRecords();
+      e.target.reset();
+      toggleForm();
+
+      // 若有設定 GAS 網址，同步送出
+      if (gasUrl) {
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newRecord)
+          });
+        } catch (err) {
+          console.error('試算表同步失敗', err);
+        }
       }
-      return '';
+    }
+
+    function deleteRecord(id) {
+      if (!confirm('確定要刪除這筆紀錄嗎？')) return;
+      records = records.filter(r => r.id !== id);
+      saveLocal();
+      renderRecords();
     }
 
     function renderRecords() {
-      const list = getFilteredRecords();
+      const list = document.getElementById('recordList');
+      const filtered = records
+        .filter(r => r.category === currentCategory)
+        .sort((a, b) => a.unitPrice - b.unitPrice);
 
-      if (list.length === 0) {
-        el.recordsContainer.innerHTML = '';
-        el.emptyState.classList.remove('hidden');
-        el.emptyState.classList.add('flex');
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-400">
+            目前還沒有「${currentCategory}」的紀錄<br>點上方「＋ 新增」建立第一筆吧！
+          </div>
+        `;
         return;
       }
 
-      el.emptyState.classList.add('hidden');
-      el.emptyState.classList.remove('flex');
-
-      // 計算每個分類的最低單價，以便在「全部品項」也能正確標示各分類最低價
-      const minPriceByCat = {};
-      state.records.forEach(r => {
-        if (minPriceByCat[r.category] === undefined || r.unitPrice < minPriceByCat[r.category]) {
-          minPriceByCat[r.category] = r.unitPrice;
-        }
-      });
-
-      el.recordsContainer.innerHTML = list.map((r, idx) => {
-        const meta = CATEGORY_META[r.category] || { emoji: '📦', unitLabel: '元/單位' };
-        const isLowest = Math.abs(r.unitPrice - minPriceByCat[r.category]) < 1e-9;
-        const unitPriceStr = Number(r.unitPrice).toFixed(4);
-        const detailText = buildDetailText(r);
+      list.innerHTML = filtered.map((r, idx) => {
+        const isBest = idx === 0;
+        const specText = r.packs && r.sheetsPerPack
+          ? `${r.packs}包 × ${r.sheetsPerPack}抽`
+          : r.unitLabel === '元/ml'
+            ? `${r.totalQty} ml`
+            : `${r.totalQty} 入`;
 
         return `
-          <article class="relative bg-white rounded-2xl p-4 sm:p-5 border transition-all hover:shadow-md ${
-            isLowest ? 'border-emerald-400 ring-1 ring-emerald-400/40 shadow-sm' : 'border-slate-200/90 shadow-sm'
-          }">
-            <!-- 頂部：分類/最低價徽章 + 刪除按鈕 -->
-            <div class="flex items-start justify-between gap-2 mb-2.5">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">
-                  <span>${meta.emoji}</span>
-                  <span>${escapeHtml(r.category)}</span>
-                </span>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-cyan-50 text-cyan-800 border border-cyan-100">
-                  ${escapeHtml(r.store)}
-                </span>
-                ${isLowest ? `
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-white shadow-sm">
-                    🏆 目前最低價
-                  </span>
-                ` : ''}
+          <div class="bg-white rounded-2xl p-4 shadow-sm border ${isBest ? 'border-teal-400 ring-1 ring-teal-100' : 'border-slate-200'} flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${isBest ? '<span class="text-[11px] font-bold bg-teal-600 text-white px-2 py-0.5 rounded-full">最低價</span>' : ''}
+                <span class="font-bold text-slate-900 text-sm truncate">${r.brand}</span>
               </div>
-
-              <button
-                type="button"
-                class="btn-delete p-1.5 -mt-1 -mr-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                data-id="${escapeHtml(r.id)}"
-                data-name="${escapeHtml(r.brand)}"
-                title="刪除此筆紀錄"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            </div>
-
-            <!-- 品牌名稱與價格區 -->
-            <div class="flex items-end justify-between gap-3">
-              <div class="min-w-0">
-                <h3 class="text-base font-bold text-slate-800 truncate">${escapeHtml(r.brand)}</h3>
-                <p class="text-xs text-slate-500 mt-1 tabular-nums">${escapeHtml(detailText)}</p>
-                <div class="flex items-center gap-2 mt-2 text-[11px] text-slate-400 tabular-nums">
-                  <span>總價 $${Number(r.price).toLocaleString()}</span>
-                  <span>•</span>
-                  <span>${escapeHtml(r.date)}</span>
-                </div>
-              </div>
-
-              <!-- 換算單價（強調顯示） -->
-              <div class="text-right shrink-0 pl-2">
-                <p class="text-[10px] font-semibold uppercase tracking-wide ${isLowest ? 'text-emerald-600' : 'text-slate-400'}">換算單價</p>
-                <p class="text-xl sm:text-2xl font-extrabold tabular-nums leading-none mt-1 ${isLowest ? 'text-emerald-600' : 'text-teal-700'}">
-                  ${unitPriceStr}
-                </p>
-                <p class="text-[11px] font-semibold mt-0.5 ${isLowest ? 'text-emerald-600/90' : 'text-slate-500'}">${escapeHtml(r.unitLabel)}</p>
+              <div class="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
+                <span class="bg-slate-100 px-2 py-0.5 rounded-md font-medium text-slate-700">${r.store}</span>
+                <span>${specText}</span>
+                <span>總價 $${r.price}</span>
               </div>
             </div>
-          </article>
+            <div class="text-right shrink-0">
+              <div class="text-lg font-extrabold ${isBest ? 'text-teal-700' : 'text-slate-800'}">
+                ${r.unitPrice.toFixed(4)}
+              </div>
+              <div class="text-[11px] text-slate-400">${r.unitLabel}</div>
+              <button onclick="deleteRecord(${r.id})" class="text-[11px] text-rose-400 hover:text-rose-600 mt-1">刪除</button>
+            </div>
+          </div>
         `;
       }).join('');
-
-      el.recordsContainer.querySelectorAll('.btn-delete').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.deleteTargetId = btn.dataset.id;
-          el.deleteTargetName.textContent = btn.dataset.name;
-          el.deleteModal.classList.remove('hidden');
-          el.deleteModal.classList.add('flex');
-        });
-      });
     }
 
-    // =========================================================================
-    // 新增表單動態欄位與即時單價預覽
-    // =========================================================================
-    function updateFormFieldsByCategory() {
-      const cat = el.inputCategory.value;
-      const meta = CATEGORY_META[cat];
-
-      el.fieldsPaper.classList.add('hidden');
-      el.fieldsLiquid.classList.add('hidden');
-      el.fieldsBag.classList.add('hidden');
-
-      el.inputPacks.required = false;
-      el.inputSheetsPerPack.required = false;
-      el.inputVolume.required = false;
-      el.inputBagRolls.required = false;
-      el.inputBagSheetsPerRoll.required = false;
-
-      if (meta.mode === 'paper') {
-        el.fieldsPaper.classList.remove('hidden');
-        el.inputPacks.required = true;
-        el.inputSheetsPerPack.required = true;
-      } else if (meta.mode === 'liquid') {
-        el.fieldsLiquid.classList.remove('hidden');
-        el.inputVolume.required = true;
-      } else if (meta.mode === 'bag') {
-        el.fieldsBag.classList.remove('hidden');
-        el.inputBagRolls.required = true;
-        el.inputBagSheetsPerRoll.required = true;
-      }
-
-      el.previewUnitLabel.textContent = meta.unitLabel;
-      updateLivePreview();
+    // 新增品項 Modal 操作
+    function openAddCategoryModal() {
+      document.getElementById('newCatName').value = '';
+      document.getElementById('addCategoryModal').classList.remove('hidden');
+      document.getElementById('newCatName').focus();
     }
 
-    function updateLivePreview() {
-      const cat = el.inputCategory.value;
-      const meta = CATEGORY_META[cat];
-      const price = parseFloat(el.inputPrice.value);
+    function closeAddCategoryModal() {
+      document.getElementById('addCategoryModal').classList.add('hidden');
+    }
 
-      if (!price || price <= 0) {
-        el.previewUnitPrice.textContent = '--';
-        el.previewDetail.textContent = '請輸入價格與數量';
+    function confirmAddCategory() {
+      const name = document.getElementById('newCatName').value.trim();
+      const mode = document.getElementById('newCatMode').value;
+      if (!name) {
+        alert('請輸入品項名稱！');
         return;
       }
-
-      if (meta.mode === 'paper') {
-        const packs = parseFloat(el.inputPacks.value);
-        const sheets = parseFloat(el.inputSheetsPerPack.value);
-        if (packs > 0 && sheets > 0) {
-          const total = packs * sheets;
-          const unit = price / total;
-          el.previewUnitPrice.textContent = unit.toFixed(4);
-          el.previewDetail.textContent = `共 ${total.toLocaleString()} ${cat === '廚房紙巾' ? '張' : '抽'}（${packs} × ${sheets}）`;
-          return;
-        }
-      } else if (meta.mode === 'liquid') {
-        const vol = parseFloat(el.inputVolume.value);
-        if (vol > 0) {
-          const unit = price / vol;
-          el.previewUnitPrice.textContent = unit.toFixed(4);
-          el.previewDetail.textContent = `總容量 ${vol.toLocaleString()} ml`;
-          return;
-        }
-      } else if (meta.mode === 'bag') {
-        const rolls = parseFloat(el.inputBagRolls.value);
-        const sheets = parseFloat(el.inputBagSheetsPerRoll.value);
-        if (rolls > 0 && sheets > 0) {
-          const total = rolls * sheets;
-          const unit = price / total;
-          el.previewUnitPrice.textContent = unit.toFixed(4);
-          el.previewDetail.textContent = `共 ${total.toLocaleString()} 張（${rolls} × ${sheets}）`;
-          return;
-        }
+      if (categories.some(c => c.name === name)) {
+        alert('這個品項已經存在了！');
+        return;
       }
-
-      el.previewUnitPrice.textContent = '--';
-      el.previewDetail.textContent = '請補齊數量/容量欄位';
-    }
-
-    function openAddForm() {
-      if (!el.inputDate.value) {
-        el.inputDate.value = formatDateToday();
-      }
-      if (state.activeCategory !== '全部品項') {
-        el.inputCategory.value = state.activeCategory;
-      }
-      updateFormFieldsByCategory();
-      el.addForm.classList.remove('hidden');
-      el.addFormArrow.classList.add('rotate-180');
-    }
-
-    function closeAddForm() {
-      el.addForm.classList.add('hidden');
-      el.addFormArrow.classList.remove('rotate-180');
-    }
-
-    // =========================================================================
-    // 事件綁定
-    // =========================================================================
-    function bindEvents() {
-      // 重置示範資料
-      el.btnResetDemo.addEventListener('click', () => {
-        state.records = DEFAULT_RECORDS.map(normalizeRecord);
-        saveLocalRecords();
-        renderRecords();
-        showToast('已重置為預設示範資料', 'success');
-      });
-
-      // 重新整理同步
-      el.btnRefresh.addEventListener('click', () => syncFromGas(true));
-
-      // 直列式可折疊新增表單開關
-      el.btnToggleAddForm.addEventListener('click', () => {
-        const isHidden = el.addForm.classList.contains('hidden');
-        if (isHidden) openAddForm();
-        else closeAddForm();
-      });
-      el.btnCancelAdd.addEventListener('click', closeAddForm);
-
-      // 常用店家快速點選
-      document.querySelectorAll('.store-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-          el.inputStore.value = chip.dataset.store;
-        });
-      });
-
-      // 表單欄位動態切換與即時計算
-      el.inputCategory.addEventListener('change', updateFormFieldsByCategory);
-      [el.inputPrice, el.inputPacks, el.inputSheetsPerPack, el.inputVolume, el.inputBagRolls, el.inputBagSheetsPerRoll].forEach(inp => {
-        inp.addEventListener('input', updateLivePreview);
-      });
-
-      // 提交新增表單
-      el.addForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const cat = el.inputCategory.value;
-        const meta = CATEGORY_META[cat];
-        const price = parseFloat(el.inputPrice.value);
-        let record = {
-          id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          category: cat,
-          brand: el.inputBrand.value.trim(),
-          store: el.inputStore.value.trim(),
-          price,
-          packs: '',
-          sheetsPerPack: '',
-          totalUnits: 0,
-          volume: '',
-          spec: '',
-          unitPrice: 0,
-          unitLabel: meta.unitLabel,
-          date: el.inputDate.value || formatDateToday(),
-          createdAt: Date.now()
-        };
-
-        if (meta.mode === 'paper') {
-          record.packs = parseInt(el.inputPacks.value, 10);
-          record.sheetsPerPack = parseInt(el.inputSheetsPerPack.value, 10);
-          record.totalUnits = record.packs * record.sheetsPerPack;
-        } else if (meta.mode === 'liquid') {
-          record.volume = parseFloat(el.inputVolume.value);
-          record.totalUnits = record.volume;
-        } else if (meta.mode === 'bag') {
-          record.spec = el.inputBagSpec.value.trim();
-          record.packs = parseInt(el.inputBagRolls.value, 10);
-          record.sheetsPerPack = parseInt(el.inputBagSheetsPerRoll.value, 10);
-          record.totalUnits = record.packs * record.sheetsPerPack;
-        }
-
-        if (!record.totalUnits || record.totalUnits <= 0) {
-          showToast('請輸入有效的數量或容量', 'error');
-          return;
-        }
-
-        record.unitPrice = record.price / record.totalUnits;
-
-        // 寫入本機並切換到該分類以檢視排序
-        state.records.push(record);
-        saveLocalRecords();
-        state.activeCategory = cat;
-        renderTabs();
-        renderRecords();
-        el.addForm.reset();
-        el.inputDate.value = formatDateToday();
-        updateLivePreview();
-        closeAddForm();
-        showToast('已新增購買紀錄！', 'success');
-
-        // 若有設定 GAS URL 則背景同步
-        if (state.gasUrl) {
-          await postToGas({ action: 'add', record });
-        }
-      });
-
-      // 刪除確認彈窗
-      el.btnCancelDelete.addEventListener('click', () => {
-        state.deleteTargetId = null;
-        el.deleteModal.classList.add('hidden');
-        el.deleteModal.classList.remove('flex');
-      });
-      el.btnConfirmDelete.addEventListener('click', async () => {
-        const id = state.deleteTargetId;
-        if (!id) return;
-        state.records = state.records.filter(r => r.id !== id);
-        saveLocalRecords();
-        renderRecords();
-        el.deleteModal.classList.add('hidden');
-        el.deleteModal.classList.remove('flex');
-        state.deleteTargetId = null;
-        showToast('已刪除紀錄');
-
-        if (state.gasUrl) {
-          await postToGas({ action: 'delete', id });
-        }
-      });
-
-      // 設定彈窗控制
-      el.btnOpenSettings.addEventListener('click', () => {
-        el.inputGasUrl.value = state.gasUrl;
-        el.settingsModal.classList.remove('hidden');
-        el.settingsModal.classList.add('flex');
-      });
-      const closeSettings = () => {
-        el.settingsModal.classList.add('hidden');
-        el.settingsModal.classList.remove('flex');
-      };
-      el.btnCloseSettingsModal.addEventListener('click', closeSettings);
-      el.settingsModal.addEventListener('click', (e) => {
-        if (e.target === el.settingsModal) closeSettings();
-      });
-
-      el.btnSaveAndSync.addEventListener('click', async () => {
-        const url = el.inputGasUrl.value.trim();
-        if (!url) {
-          showToast('請貼上有效的 Web App URL', 'error');
-          return;
-        }
-        state.gasUrl = url;
-        localStorage.setItem(STORAGE_KEY_GAS_URL, url);
-        updateConnectionUI();
-        closeSettings();
-        await syncFromGas(true);
-      });
-
-      el.btnDisconnectGas.addEventListener('click', () => {
-        state.gasUrl = '';
-        localStorage.removeItem(STORAGE_KEY_GAS_URL);
-        el.inputGasUrl.value = '';
-        updateConnectionUI();
-        closeSettings();
-        showToast('已切回本機模式');
-      });
-
-      // 折疊式教學開關
-      el.btnToggleGasGuide.addEventListener('click', () => {
-        const isHidden = el.gasGuideContent.classList.contains('hidden');
-        el.gasGuideContent.classList.toggle('hidden');
-        el.gasGuideArrow.classList.toggle('rotate-180', isHidden);
-      });
-
-      // 複製 GAS 程式碼（使用 execCommand 確保在 iFrame 中也正常運作）
-      el.btnCopyGasCode.addEventListener('click', () => {
-        const text = el.gasCodeBlock.textContent;
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand('copy');
-          showToast('已複製 Google Apps Script 程式碼！', 'success');
-        } catch (err) {
-          showToast('複製失敗，請手動選取複製', 'error');
-        }
-        document.body.removeChild(ta);
-      });
-    }
-
-    // =========================================================================
-    // 初始化
-    // =========================================================================
-    function init() {
-      loadLocalData();
-      renderTabs();
+      categories.push({ name, mode });
+      currentCategory = name;
+      saveLocal();
+      closeAddCategoryModal();
+      renderCategoryBar();
       renderRecords();
-      bindEvents();
-      if (state.gasUrl) {
-        syncFromGas(false);
+      // 自動捲動到新增的分類按鈕
+      const bar = document.getElementById('categoryBar');
+      bar.scrollLeft = bar.scrollWidth;
+    }
+
+    // 設定 Modal 操作
+    function openSettingsModal() {
+      document.getElementById('gasUrlInput').value = gasUrl;
+      document.getElementById('syncStatus').textContent = '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveGasUrl() {
+      gasUrl = document.getElementById('gasUrlInput').value.trim();
+      localStorage.setItem('priceTracker_gasUrl', gasUrl);
+      document.getElementById('syncStatus').textContent = '已儲存網址！';
+    }
+
+    async function syncFromSheet() {
+      if (!gasUrl) {
+        document.getElementById('syncStatus').textContent = '請先輸入網址並儲存。';
+        return;
+      }
+      document.getElementById('syncStatus').textContent = '同步中...';
+      try {
+        const res = await fetch(gasUrl);
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          records = data;
+          saveLocal();
+          renderRecords();
+          document.getElementById('syncStatus').textContent = `同步完成，共 ${data.length} 筆資料。`;
+        }
+      } catch (e) {
+        document.getElementById('syncStatus').textContent = '同步失敗，請確認網址權限設為「所有人」。';
       }
     }
 
-    init();
+    function resetDemoData() {
+      if (!confirm('確定要重置回預設品項與示範資料嗎？自訂的品項與紀錄會被清空。')) return;
+      categories = [...DEFAULT_CATEGORIES];
+      records = [...DEMO_RECORDS];
+      currentCategory = categories[0].name;
+      saveLocal();
+      renderCategoryBar();
+      renderRecords();
+    }
+
+    // 初始化
+    renderCategoryBar();
+    renderRecords();
   </script>
 </body>
 </html>
